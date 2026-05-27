@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Kvalitetsresan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#EFEDE8;
+  --surface:#FAFAF8;
+  --surface2:#F2F0EB;
+  --border:rgba(0,0,0,.07);
+  --text:#1A1916;
+  --muted:#888480;
+  --accent:#2D5BE3;
+  --accent-light:#EEF2FD;
+
+  --pos-bg:#E8F5EC;--pos-bd:#3DAA64;
+  --neg-bg:#FDE8E4;--neg-bd:#E0503A;--neg-tx:#B53322;
+  --neu-bg:#FDF6DC;--neu-bd:#D4A017;
+  --spe-bg:#EDE8FD;--spe-bd:#7C5CE8;
+  --goal-bg:#FDF6DC;--goal-bd:#D4A017;
+
+  --r:12px;--r-sm:8px;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.06);
+  --shadow-lg:0 4px 24px rgba(0,0,0,.12);
+}
+body{
+  font-family:'Outfit',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  padding:14px;
+  -webkit-text-size-adjust:100%;
+  min-height:100vh;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+}
+
+/* ── SCREENS ── */
+.screen{display:none}
+.screen.active{display:block}
+#game.active{display:flex;flex-direction:column;gap:12px;max-width:720px;margin:0 auto}
+
+/* ── SETUP ── */
+#setup{max-width:400px;margin:0 auto;padding:20px 0}
+
+.logo{text-align:center;margin-bottom:28px}
+.logo-tag{
+  display:inline-block;
+  font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:10px;
+}
+.logo h1{
+  font-size:clamp(2rem,8vw,2.8rem);
+  font-weight:900;letter-spacing:-.04em;line-height:1;
+  color:var(--text);
+}
+.logo p{
+  color:var(--muted);font-size:.82rem;font-weight:500;
+  margin-top:6px;line-height:1.5;
+}
+
+.card{
+  background:#fff;
+  border-radius:var(--r);
+  padding:18px;
+  margin-bottom:10px;
+  box-shadow:var(--shadow);
+  border:1px solid #E0DDD7;
+}
+.card-label{
+  font-size:.65rem;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:10px;
+}
+.cnt-group{display:flex;gap:5px}
+.cnt-btn{
+  flex:1;min-height:48px;
+  border:1.5px solid #D0CCC4;
+  border-radius:var(--r-sm);
+  background:#F5F3EE;
+  cursor:pointer;font-size:1rem;font-weight:700;
+  color:#666260;font-family:'Outfit',sans-serif;
+  transition:all .15s;
+}
+.cnt-btn.sel{
+  border-color:var(--accent);
+  background:var(--accent-light);
+  color:var(--accent);
+}
+#pnames{margin-top:14px;width:100%}
+.prow{display:flex;align-items:center;gap:10px;width:100%;margin-bottom:8px}
+.prow-p{display:flex}
+.prow:last-child{margin-bottom:0}
+.pdot{width:24px;height:24px;border-radius:50%;flex-shrink:0}
+.prow input{
+  flex:1;padding:10px 14px;
+  border:1.5px solid #D0CCC4;
+  border-radius:var(--r-sm);
+  font-size:16px;background:#fff;
+  font-family:'Outfit',sans-serif;font-weight:500;
+  color:var(--text);
+  -webkit-appearance:none;
+  outline:none;
+  transition:border-color .15s;
+  display:block;
+  width:100%;
+}
+.prow input:focus{border-color:var(--accent)}
+
+.btn-start{
+  width:100%;padding:15px;
+  background:var(--accent);color:white;
+  border:none;border-radius:var(--r);
+  font-size:1rem;font-weight:700;cursor:pointer;
+  min-height:52px;font-family:'Outfit',sans-serif;
+  letter-spacing:.01em;
+  box-shadow:0 2px 12px rgba(45,91,227,.3);
+  transition:opacity .15s,transform .1s;
+}
+.btn-start:active{transform:scale(.98);opacity:.9}
+
+/* ── GAME ── */
+#board-wrap{width:100%}
+#board{
+  display:grid;
+  grid-template-columns:repeat(6,1fr);
+  grid-template-rows:repeat(6,1fr);
+  gap:2px;
+  background:rgba(0,0,0,.08);
+  border-radius:var(--r);
+  overflow:hidden;
+  width:100%;
+  aspect-ratio:1/1;
+  box-shadow:var(--shadow);
+}
+.sq{
+  background:var(--surface);
+  padding:3px 3px 2px;
+  display:flex;flex-direction:column;
+  justify-content:flex-end;
+  overflow:hidden;
+  position:relative;
+}
+.sq.pos{background:#EAF6EE}
+.sq.neg{background:#FDEAE6}
+.sq.neu{background:#FEF9E6}
+.sq.spe{background:#EDE8FD}
+.sq.goal{background:linear-gradient(135deg,#FFF8D0,#FFE87A);position:relative}
+.sq.start{background:linear-gradient(135deg,#E8F4FF 0%,#C5E3FF 50%,#A3CFFF 100%);position:relative}
+.sq.title-cell{background:#FEF9E6;align-items:center;justify-content:center;text-align:center}
+.sq-num{
+  font-size:clamp(6px,1.8vw,10px);
+  font-weight:700;color:rgba(0,0,0,.25);
+  line-height:1;user-select:none;
+}
+.sq-ico{font-size:clamp(10px,2.8vw,16px);line-height:1.1;user-select:none}
+.sq-players{display:flex;flex-wrap:wrap;gap:1px;margin-bottom:1px}
+.tok{
+  width:clamp(14px,4.5vw,26px);
+  height:clamp(14px,4.5vw,26px);
+  border-radius:50%;
+  border:2px solid white;
+  box-shadow:0 1px 4px rgba(0,0,0,.25);
+  display:flex;align-items:center;justify-content:center;
+  font-size:clamp(7px,2.2vw,12px);
+  font-weight:800;color:white;flex-shrink:0;user-select:none;
+}
+
+/* ── CONTROLS ── */
+#controls{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  align-items:start;
+}
+@media(min-width:500px){
+  #game.active{flex-direction:row;flex-wrap:wrap;align-items:flex-start}
+  #board-wrap{flex:1;min-width:0}
+  #controls{flex:0 0 175px;flex-direction:column;grid-template-columns:1fr}
+}
+
+.panel{
+  background:var(--surface);
+  border-radius:var(--r);
+  padding:14px;
+  box-shadow:var(--shadow);
+}
+.p-label{
+  font-size:.6rem;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);
+  margin-bottom:8px;
+}
+
+/* Current player */
+#cp{text-align:center;padding:16px 14px}
+.cp-ring{
+  width:44px;height:44px;border-radius:50%;
+  margin:0 auto 8px;
+  display:flex;align-items:center;justify-content:center;
+  color:white;font-weight:800;font-size:.95rem;
+  box-shadow:0 2px 8px rgba(0,0,0,.15);
+}
+#cp-name{font-weight:800;font-size:.95rem;letter-spacing:-.01em}
+#cp-pos{font-size:.72rem;color:var(--muted);font-weight:500;margin-top:2px}
+.badge{
+  display:inline-block;margin-top:7px;
+  font-size:.68rem;font-weight:700;padding:3px 8px;
+  border-radius:20px;letter-spacing:.01em;
+}
+.badge.stuck{background:var(--neg-bg);color:var(--neg-tx)}
+.badge.skip{background:var(--neu-bg);color:#7A5E00}
+
+/* Dice */
+#dice-area{text-align:center;padding:14px}
+#die-wrap{
+  position:relative;
+  width:64px;height:64px;
+  margin:0 auto 4px;
+}
+#die{
+  font-size:3rem;line-height:1;
+  width:64px;height:64px;
+  display:flex;align-items:center;justify-content:center;
+  user-select:none;
+  border-radius:14px;
+  background:var(--surface2);
+  will-change:transform;
+}
+#die.rolling{
+  animation:diceRoll .6s cubic-bezier(.4,0,.2,1) forwards;
+  background:var(--text);color:white;
+}
+#die.reveal{
+  animation:diceReveal .38s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+@keyframes diceRoll{
+  0%  {transform:rotate(0deg) scale(1)}
+  15% {transform:rotate(-24deg) scale(1.18)}
+  35% {transform:rotate(32deg) scale(.88)}
+  55% {transform:rotate(-20deg) scale(1.12)}
+  75% {transform:rotate(14deg) scale(.94)}
+  90% {transform:rotate(-7deg) scale(1.06)}
+  100%{transform:rotate(0deg) scale(1)}
+}
+@keyframes diceReveal{
+  0%  {transform:scale(.5);opacity:.3}
+  65% {transform:scale(1.28);opacity:1}
+  100%{transform:scale(1);opacity:1}
+}
+#die-result-ring{
+  position:absolute;top:0;left:0;right:0;bottom:0;
+  border-radius:14px;
+  border:3px solid transparent;
+  pointer-events:none;
+  transition:border-color .25s,box-shadow .25s;
+}
+#die-result-ring.high{border-color:var(--pos-bd);box-shadow:0 0 16px rgba(61,170,100,.4)}
+#die-result-ring.low {border-color:var(--neg-bd);box-shadow:0 0 16px rgba(224,80,58,.4)}
+#die-label{
+  font-size:.58rem;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);
+  min-height:14px;margin-bottom:2px;
+  transition:opacity .2s;
+}
+.btn-roll{
+  width:100%;margin-top:8px;padding:11px 8px;
+  background:var(--text);color:white;
+  border:none;border-radius:var(--r-sm);
+  font-size:.8rem;font-weight:700;cursor:pointer;
+  font-family:'Outfit',sans-serif;min-height:48px;
+  line-height:1.2;letter-spacing:.01em;
+  transition:opacity .15s,transform .1s;
+}
+.btn-roll:active{transform:scale(.97);opacity:.85}
+.btn-roll:disabled{background:rgba(0,0,0,.12);color:var(--muted);cursor:default;transform:none}
+
+/* Player list */
+#plist{grid-column:1/-1}
+.pli{
+  display:flex;align-items:center;gap:8px;
+  padding:5px 0;
+  border-bottom:1px solid var(--border);
+  font-size:.78rem;
+}
+.pli:last-child{border-bottom:none}
+.pli-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.pli-name{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pli-pos{font-size:.72rem;color:var(--muted);font-weight:600;flex-shrink:0}
+.cur-pill{
+  font-size:.58rem;background:var(--accent);color:white;
+  border-radius:10px;padding:1px 5px;margin-left:3px;
+  font-weight:700;letter-spacing:.03em;vertical-align:middle;
+}
+
+/* ── OVERLAY ── */
+#overlay{
+  position:fixed;top:0;left:0;right:0;bottom:0;
+  background:rgba(15,14,12,.5);
+  backdrop-filter:blur(4px);
+  -webkit-backdrop-filter:blur(4px);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:9999;
+  padding:16px;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+}
+#overlay.show{display:flex}
+#ev-card{
+  background:var(--surface);
+  border-radius:18px;
+  padding:28px 22px;
+  max-width:340px;width:100%;
+  text-align:center;
+  position:relative;margin:auto;
+  box-shadow:var(--shadow-lg);
+  animation:pop .2s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes pop{from{transform:scale(.88) translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.ev-stripe{height:4px;border-radius:4px 4px 0 0;position:absolute;top:0;left:0;right:0}
+.ev-stripe.pos{background:var(--pos-bd)}
+.ev-stripe.neg{background:var(--neg-bd)}
+.ev-stripe.neu{background:var(--neu-bd)}
+.ev-stripe.spe{background:var(--spe-bd)}
+.ev-stripe.info{background:rgba(0,0,0,.12)}
+.ev-ico{font-size:2.4rem;margin-bottom:10px;margin-top:4px}
+.ev-title{font-weight:800;font-size:1rem;line-height:1.3;margin-bottom:6px;letter-spacing:-.01em}
+.ev-msg{font-size:.85rem;color:var(--muted);line-height:1.6;margin-bottom:20px;white-space:pre-wrap;font-weight:500}
+.btn-ok{
+  padding:12px 32px;border:none;
+  border-radius:var(--r-sm);font-size:.9rem;font-weight:700;
+  cursor:pointer;background:var(--accent);color:white;
+  font-family:'Outfit',sans-serif;min-height:48px;
+  letter-spacing:.01em;
+  transition:opacity .15s;
+}
+.btn-ok:active{opacity:.8}
+
+/* ── WIN ── */
+#win{max-width:380px;margin:40px auto;text-align:center;padding:24px}
+.win-ico{font-size:3.8rem;margin-bottom:16px}
+.win-badge{
+  display:inline-block;
+  font-size:.65rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:8px;
+}
+.win-congrats{font-size:1rem;font-weight:500;color:var(--muted);margin-bottom:2px}
+.win-name{font-size:2.2rem;font-weight:900;letter-spacing:-.04em;line-height:1.1;margin-bottom:6px}
+.win-sub{color:var(--muted);font-size:.9rem;font-weight:500;margin-bottom:8px}
+.win-note{
+  color:var(--muted);font-size:.78rem;
+  max-width:260px;margin:0 auto 28px;
+  line-height:1.6;font-weight:500;
+}
+.btn-re{
+  padding:14px 36px;
+  background:var(--text);color:white;border:none;
+  border-radius:var(--r);font-size:.95rem;font-weight:700;
+  cursor:pointer;font-family:'Outfit',sans-serif;min-height:52px;
+}
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="setup" class="screen active">
+  <div class="logo">
+    <div class="logo-tag">Offentlig sektor · Sällskapsspel</div>
+    <h1>Kvalitets&shy;resan</h1>
+    <p>Navigera processer, möten och beslut<br>på vägen mot hållbar förbättring.</p>
+  </div>
+  <div class="card">
+    <div class="card-label">Antal spelare</div>
+    <div class="cnt-group" id="cnt-btns">
+      <button class="cnt-btn sel" data-n="2">2</button>
+      <button class="cnt-btn" data-n="3">3</button>
+      <button class="cnt-btn" data-n="4">4</button>
+      <button class="cnt-btn" data-n="5">5</button>
+      <button class="cnt-btn" data-n="6">6</button>
+    </div>
+    <div id="pnames">
+      <div class="prow prow-p" id="pr0"><div class="pdot" style="background:#E8453C"></div><input id="pn-0" type="text" value="Spelare 1" placeholder="Spelare 1" autocomplete="off"></div>
+      <div class="prow prow-p" id="pr1"><div class="pdot" style="background:#2D5BE3"></div><input id="pn-1" type="text" value="Spelare 2" placeholder="Spelare 2" autocomplete="off"></div>
+      <div class="prow prow-p" id="pr2" style="display:none"><div class="pdot" style="background:#2AAA5A"></div><input id="pn-2" type="text" value="Spelare 3" placeholder="Spelare 3" autocomplete="off"></div>
+      <div class="prow prow-p" id="pr3" style="display:none"><div class="pdot" style="background:#E87E22"></div><input id="pn-3" type="text" value="Spelare 4" placeholder="Spelare 4" autocomplete="off"></div>
+      <div class="prow prow-p" id="pr4" style="display:none"><div class="pdot" style="background:#7C5CE8"></div><input id="pn-4" type="text" value="Spelare 5" placeholder="Spelare 5" autocomplete="off"></div>
+      <div class="prow prow-p" id="pr5" style="display:none"><div class="pdot" style="background:#0AADA8"></div><input id="pn-5" type="text" value="Spelare 6" placeholder="Spelare 6" autocomplete="off"></div>
+    </div>
+  </div>
+  <button class="btn-start" onclick="startGame()">Börja resan →</button>
+</div>
+
+<!-- GAME -->
+<div id="game" class="screen">
+  <div id="board-wrap"><div id="board"></div></div>
+  <div id="controls">
+    <div class="panel" id="cp">
+      <div class="cp-ring" id="cp-dot">S1</div>
+      <div id="cp-name">Spelare 1</div>
+      <div id="cp-pos">Start</div>
+      <div id="cp-badge"></div>
+    </div>
+    <div class="panel" id="dice-area">
+      <div class="p-label">Tärning</div>
+      <div id="die-label">&nbsp;</div>
+      <div id="die-wrap">
+        <div id="die">–</div>
+        <div id="die-result-ring"></div>
+      </div>
+      <button class="btn-roll" id="roll-btn" onclick="handleRoll()">Kasta 🎲</button>
+    </div>
+    <div class="panel" id="plist">
+      <div class="p-label">Ställning</div>
+      <div id="plist-items"></div>
+    </div>
+  </div>
+</div>
+
+<!-- OVERLAY -->
+<div id="overlay">
+  <div id="ev-card">
+    <div class="ev-stripe info" id="ev-stripe"></div>
+    <div class="ev-ico" id="ev-ico">📋</div>
+    <div class="ev-title" id="ev-title">Händelse</div>
+    <div class="ev-msg" id="ev-msg"></div>
+    <button class="btn-ok" onclick="okEvent()">OK, fortsätt</button>
+  </div>
+</div>
+
+<!-- WIN -->
+<div id="win" class="screen">
+  <div class="win-ico">🏆</div>
+  <div class="win-badge">Hållbar förbättring uppnådd</div>
+  <div class="win-congrats">Grattis,</div>
+  <div class="win-name" id="win-name">–</div>
+  <div class="win-sub">vann Kvalitetsresan!</div>
+  <p class="win-note">Trots omorganisationer, workshops om workshops och ett IT-system som inte stödjer processen – du tog dig hela vägen.</p>
+  <button class="btn-re" onclick="restartGame()">Spela igen</button>
+</div>
+
+<script>
+var GOAL=31;
+var COLORS=['#E8453C','#2D5BE3','#2AAA5A','#E87E22','#7C5CE8','#0AADA8'];
+var DICE=['','⚀','⚁','⚂','⚃','⚄','⚅'];
+
+var SQ={
+  0:{t:'Start – Idé!',tp:'start',e:'💡'},
+  1:{t:'Ny idé från verksamheten',tp:'info',e:'💡'},
+  3:{t:'Chefen säger "vi måste jobba smartare, inte mer"',tp:'positive',e:'📊',move:1,d:'Inspirerande ord!\nGå fram 1 ruta.'},
+  6:{t:'Engagerad medarbetare driver förbättring',tp:'positive',e:'⭐',move:3,d:'En eldsjäl på jobbet!\nGå fram 3 rutor.'},
+  8:{t:'Workshop om workshops',tp:'negative',e:'📋',skip:1,d:'Man planerar att planera att planera...\nStå över ett slag.'},
+  11:{t:'Verksamheten och ledningen drar åt samma håll',tp:'positive',e:'🤝',move:2,d:'Sällsynt men välkommet!\nGå fram 2 rutor.'},
+  12:{t:'Alla måste gå obligatorisk utbildning samtidigt',tp:'negative',e:'📚',skipAll:true,d:'GDPR, brandutbildning och tre utbildningar till.\nAlla spelare stannar ett slag!'},
+  15:{t:'PowerPointen var tydlig – verkligheten mindre tydlig',tp:'neutral',e:'💻',skip:1,d:'Ingen effekt.\nDiskutera verklighetens komplexitet med övriga spelare tills det är din tur igen.'},
+  17:{t:'Projektet saknar ägare',tp:'negative',e:'❓',stuck:true,d:'Alla och ingen ansvarar.\nStå still tills du slår 4–6.'},
+  20:{t:'IT-systemet stödjer inte processen',tp:'negative',e:'🖥️',backToEvent:true,d:'Klassikern.\nBacka till närmaste tidigare händelseruta.'},
+  21:{t:'Politikerna har svårt att bestämma sig',tp:'special',e:'🏛️',politics:true,d:'Slå tärningen:\n1–3 = byt plats med sista spelaren.\n4–6 = slå ett extra slag.'},
+  23:{t:'Data används i beslutsfattande',tp:'positive',e:'📈',swapAhead:true,d:'Äntligen evidensbaserat!\nByt plats med spelaren framför dig.'},
+  26:{t:'Medborgarfeedback leder till förändring',tp:'positive',e:'💬',move:2,d:'Brukarnas röst hörs!\nGå fram 2 rutor.'},
+  27:{t:'Ny omorganisation',tp:'negative',e:'🔄',move:-3,d:'Igen? Backa 3 rutor.'},
+  30:{t:'Förankrad och implementerad förbättring',tp:'info',e:'✅'}
+};
+
+var EVT_SQS=[3,6,8,11,12,15,17,20,21,23,26,27];
+var G={phase:'rolling',players:[],cur:0,diceVal:null,evCb:null};
+var selN=2;
+
+// Use onclick attributes set via loop for max Safari compat
+var cntBtns=document.querySelectorAll('.cnt-btn');
+for(var bi=0;bi<cntBtns.length;bi++){
+  (function(btn){
+    btn.onclick=function(){
+      selN=+this.getAttribute('data-n');
+      for(var xi=0;xi<cntBtns.length;xi++) cntBtns[xi].classList.remove('sel');
+      this.classList.add('sel');
+      buildPNameInputs();
+    };
+  })(cntBtns[bi]);
+}
+
+function buildPNameInputs(){
+  for(var i=0;i<6;i++){
+    var row=document.getElementById('pr'+i);
+    if(row) row.style.display=(i<selN)?'flex':'none';
+  }
+}
+buildPNameInputs();
+
+function startGame(){
+  G.players=[];
+  for(var i=0;i<selN;i++){
+    var el=document.getElementById('pn-'+i);
+    var name=el&&el.value.trim()||'Spelare '+(i+1);
+    G.players.push({name:name,color:COLORS[i],pos:0,skip:0,stuck:false,init:name.slice(0,2).toUpperCase()});
+  }
+  G.cur=0;G.phase='rolling';G.diceVal=null;
+  showScreen('game');
+  buildBoard();
+  renderAll();
+}
+
+function gridPos(n){
+  if(n===0)  return{c:1,r:6};
+  if(n<=5)   return{c:n+1,r:6};
+  if(n<=11)  return{c:12-n,r:5};
+  if(n<=17)  return{c:n-11,r:4};
+  if(n<=23)  return{c:24-n,r:3};
+  if(n<=29)  return{c:n-23,r:2};
+  if(n===30) return{c:6,r:1};
+  return{c:5,r:1};
+}
+
+function buildBoard(){
+  var b=document.getElementById('board');
+  b.innerHTML='';
+
+  // ── GOAL title cell (col 1-4, row 1) ──
+  var tc=document.createElement('div');
+  tc.className='sq title-cell';
+  tc.style.cssText='grid-column:1/5;grid-row:1;padding:0;overflow:hidden;position:relative;background:linear-gradient(135deg,#FDF0B0 0%,#FFE55C 40%,#FFC200 100%)';
+  tc.innerHTML=[
+    '<svg style="position:absolute;top:0;left:0;width:100%;height:100%;opacity:.13" viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice">',
+      '<circle cx="100" cy="-10" r="55" fill="#fff"/>',
+      '<circle cx="10" cy="90" r="40" fill="#fff"/>',
+    '</svg>',
+
+    '<div style="position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:1px;padding:4px 2px">',
+      '<svg viewBox="0 0 40 40" style="width:clamp(18px,5vw,36px);height:clamp(18px,5vw,36px);filter:drop-shadow(0 2px 3px rgba(0,0,0,.2))">',
+        '<circle cx="20" cy="20" r="18" fill="#FFB800"/>',
+        '<circle cx="20" cy="20" r="14" fill="#FFD740"/>',
+        // Trophy cup body
+        '<path d="M14 14 h12 l-2 8 a6 6 0 0 1-8 0 Z" fill="#fff" opacity=".95"/>',
+        '<rect x="18" y="22" width="4" height="5" fill="#fff" opacity=".9"/>',
+        '<rect x="15" y="27" width="10" height="2" rx="1" fill="#fff" opacity=".9"/>',
+        // handles
+        '<path d="M14 15 Q10 15 10 19 Q10 23 14 22" stroke="#fff" stroke-width="1.5" fill="none" opacity=".8"/>',
+        '<path d="M26 15 Q30 15 30 19 Q30 23 26 22" stroke="#fff" stroke-width="1.5" fill="none" opacity=".8"/>',
+        // star on cup
+        '<text x="20" y="21" text-anchor="middle" font-size="6" fill="#FFB800" font-weight="900">★</text>',
+      '</svg>',
+      '<div style="font-weight:900;font-size:clamp(7px,2vw,11px);line-height:1.2;color:#7A5500;letter-spacing:-.02em;text-align:center">Hållbar<br>förbättring</div>',
+      '<div style="font-size:clamp(5px,1.3vw,8px);font-weight:600;color:#A07800;letter-spacing:.04em;text-transform:uppercase">Mål</div>',
+    '</div>'
+  ].join('');
+  b.appendChild(tc);
+
+  for(var n=0;n<=31;n++){
+    var p=gridPos(n);
+    var d=SQ[n]||{};
+    var isGoal=n===31;
+    var isStart=n===0;
+    var cls='sq ';
+    if(isGoal) cls+='goal';
+    else if(isStart) cls+='start';
+    else if(d.tp==='positive') cls+='pos';
+    else if(d.tp==='negative') cls+='neg';
+    else if(d.tp==='neutral')  cls+='neu';
+    else if(d.tp==='special')  cls+='spe';
+    var sq=document.createElement('div');
+    sq.className=cls; sq.id='s'+n;
+
+    if(isStart){
+      sq.style.cssText='grid-column:'+p.c+';grid-row:'+p.r+';padding:0;overflow:hidden;position:relative;background:linear-gradient(135deg,#E8F4FF 0%,#C5E3FF 50%,#A3CFFF 100%)';
+      sq.innerHTML=[
+        '<svg style="position:absolute;top:0;left:0;width:100%;height:100%;opacity:.15" viewBox="0 0 40 40" preserveAspectRatio="xMidYMid slice">',
+          '<circle cx="35" cy="5" r="20" fill="#fff"/>',
+          '<circle cx="3" cy="38" r="15" fill="#fff"/>',
+        '</svg>',
+        '<div class="sq-players" id="sp0" style="position:absolute;top:2px;right:2px;z-index:3;display:flex;flex-wrap:wrap;gap:1px"></div>',
+        '<div style="position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:1px;padding:3px 2px">',
+          '<svg viewBox="0 0 40 40" style="width:clamp(16px,4.5vw,30px);height:clamp(16px,4.5vw,30px);filter:drop-shadow(0 1px 2px rgba(0,0,0,.2))">',
+            '<circle cx="20" cy="20" r="18" fill="#2D5BE3"/>',
+            '<circle cx="20" cy="20" r="13" fill="#4F7EFF"/>',
+            '<path d="M20 11 a6 6 0 0 1 4.5 10.2L23.5 23h-7l-1-1.8A6 6 0 0 1 20 11z" fill="#fff" opacity=".95"/>',
+            '<rect x="17.5" y="23" width="5" height="2" rx="1" fill="#fff" opacity=".85"/>',
+            '<rect x="18" y="25.5" width="4" height="1.5" rx=".75" fill="#fff" opacity=".7"/>',
+            '<line x1="20" y1="6.5" x2="20" y2="4.5" stroke="#FFD740" stroke-width="1.5" stroke-linecap="round"/>',
+            '<line x1="26" y1="9" x2="27.5" y2="7.5" stroke="#FFD740" stroke-width="1.5" stroke-linecap="round"/>',
+            '<line x1="14" y1="9" x2="12.5" y2="7.5" stroke="#FFD740" stroke-width="1.5" stroke-linecap="round"/>',
+            '<line x1="29" y1="16" x2="31" y2="16" stroke="#FFD740" stroke-width="1.5" stroke-linecap="round"/>',
+            '<line x1="11" y1="16" x2="9" y2="16" stroke="#FFD740" stroke-width="1.5" stroke-linecap="round"/>',
+          '</svg>',
+          '<div style="font-weight:900;font-size:clamp(6px,1.8vw,10px);line-height:1.2;color:#1A3A8A;text-align:center">Start</div>',
+        '</div>'
+      ].join('');
+    } else if(isGoal){
+      // square 31 – goal landing cell
+      sq.style.cssText='grid-column:'+p.c+';grid-row:'+p.r+';background:linear-gradient(135deg,#FFF8D0,#FFE87A);position:relative';
+      sq.innerHTML='<div class="sq-players" id="sp'+n+'" style="position:absolute;top:2px;left:2px;z-index:2;flex-wrap:wrap;gap:1px;display:flex"></div>'+
+        '<div style="font-size:clamp(14px,4vw,24px);text-align:center;line-height:1;margin:auto">🎯</div>'+
+        '<div class="sq-num" style="color:#A07800">31</div>';
+    } else {
+      sq.style.cssText='grid-column:'+p.c+';grid-row:'+p.r;
+      var ico=d.e||'';
+      sq.innerHTML='<div class="sq-players" id="sp'+n+'"></div>'+
+        (ico?'<div class="sq-ico">'+ico+'</div>':'')+
+        '<div class="sq-num">'+n+'</div>';
+    }
+    b.appendChild(sq);
+  }
+}
+
+function d6(){return Math.floor(Math.random()*6)+1}
+function nearestPrevEvt(pos){for(var i=pos-1;i>=0;i--)if(EVT_SQS.indexOf(i)>=0)return i;return 0}
+function playerAhead(ci){var cp=G.players[ci].pos,best=Infinity,idx=-1;G.players.forEach(function(p,i){if(i!==ci&&p.pos>cp&&(p.pos-cp)<best){best=p.pos-cp;idx=i;}});return idx}
+function lastPlayer(ci){var min=Infinity,idx=-1;G.players.forEach(function(p,i){if(i!==ci&&p.pos<min){min=p.pos;idx=i;}});return idx}
+
+function nextTurn(){G.phase='rolling';G.diceVal=null;G.cur=(G.cur+1)%G.players.length;renderAll()}
+
+function showEvt(ico,title,msg,type,cb){
+  G.phase='event';G.evCb=cb;
+  document.getElementById('ev-ico').textContent=ico||'📋';
+  document.getElementById('ev-title').textContent=title;
+  document.getElementById('ev-msg').textContent=msg||'';
+  document.getElementById('ev-stripe').className='ev-stripe '+(type||'info');
+  var ov=document.getElementById('overlay');
+  ov.style.display='flex';ov.classList.add('show');
+  renderAll();
+}
+
+function okEvent(){
+  var ov=document.getElementById('overlay');
+  ov.style.display='none';ov.classList.remove('show');
+  var cb=G.evCb;G.evCb=null;if(cb)cb();
+}
+
+function winGame(wi){
+  G.phase='won';
+  var w=G.players[wi];w.pos=GOAL;renderAll();
+  var wn=document.getElementById('win-name');
+  wn.textContent=w.name;wn.style.color=w.color;
+  showScreen('win');
+}
+
+function processLanding(n){
+  var d=SQ[n];
+  if(!d||d.tp==='info'||d.tp==='start'){nextTurn();return;}
+  var p=G.players[G.cur];
+  if(d.move!==undefined){
+    var np=Math.max(0,Math.min(GOAL,p.pos+d.move));
+    var dir=d.move>0?'→ Gå fram '+d.move+' ruta'+(d.move>1?'r':'')+'!':'← Backa '+Math.abs(d.move)+' ruta'+(Math.abs(d.move)>1?'r':'')+'!';
+    showEvt(d.e,d.t,d.d+'\n\n'+dir+' ('+p.pos+' → '+np+')',d.tp,function(){
+      p.pos=np;renderAll();if(p.pos>=GOAL){winGame(G.cur);return;}nextTurn();
+    });
+  } else if(d.skip){
+    p.skip+=d.skip;
+    showEvt(d.e,d.t,d.d+'\n\n'+p.name+' stannar över '+d.skip+' slag.',d.tp,nextTurn);
+  } else if(d.skipAll){
+    G.players.forEach(function(pl){pl.skip+=1;});
+    showEvt(d.e,d.t,d.d+'\n\nAlla spelare stannar över ett slag!',d.tp,nextTurn);
+  } else if(d.stuck){
+    p.stuck=true;showEvt(d.e,d.t,d.d,d.tp,nextTurn);
+  } else if(d.backToEvent){
+    var tgt=nearestPrevEvt(p.pos);
+    var tName=tgt===0?'Start':'ruta '+tgt;
+    var tSq=SQ[tgt];var extra=tSq?' ('+tSq.t+')':'';
+    showEvt(d.e,d.t,d.d+'\n\n'+p.name+' backar till '+tName+extra+'.',d.tp,function(){
+      p.pos=tgt;renderAll();nextTurn();
+    });
+  } else if(d.politics){
+    showEvt(d.e,d.t,d.d,d.tp,function(){G.phase='politics_roll';renderAll();});
+  } else if(d.swapAhead){
+    var ai=playerAhead(G.cur);var msg;
+    if(ai>=0){
+      var a=G.players[ai],tmp=p.pos;p.pos=a.pos;a.pos=tmp;
+      msg=d.d+'\n\n'+p.name+' byter plats med '+a.name+'!\n'+p.name+' hoppar till ruta '+p.pos+'.';
+    } else {
+      msg=d.d+'\n\nIngen spelare är framför dig. Ingen effekt.';
+    }
+    showEvt(d.e,d.t,msg,d.tp,function(){renderAll();if(p.pos>=GOAL){winGame(G.cur);return;}nextTurn();});
+  } else {nextTurn();}
+}
+
+function animateDice(finalRoll, onDone){
+  var die=document.getElementById('die');
+  var ring=document.getElementById('die-result-ring');
+  var lbl=document.getElementById('die-label');
+  var allFaces=['⚀','⚁','⚂','⚃','⚄','⚅'];
+  ring.className='';lbl.textContent='';
+  die.className='rolling';die.style.color='white';
+  // Rapid random flicker during roll
+  var ticks=0,maxTicks=9;
+  var flicker=setInterval(function(){
+    die.textContent=allFaces[Math.floor(Math.random()*6)];
+    ticks++;
+    if(ticks>=maxTicks){
+      clearInterval(flicker);
+      // Reveal final value
+      die.className='reveal';
+      die.style.color='';
+      die.textContent=DICE[finalRoll];
+      // Color ring based on result
+      ring.className=finalRoll>=4?'high':'low';
+      lbl.textContent=finalRoll>=4?'Bra slag!':'Lågt...';
+      setTimeout(function(){
+        lbl.textContent='';ring.className='';
+        onDone();
+      },700);
+    }
+  },55);
+}
+
+function handleRoll(){
+  if(G.phase==='event') return;
+  var p=G.players[G.cur];
+  if(G.phase==='rolling'&&p.skip>0){
+    p.skip--;
+    var left=p.skip>0?'\n'+p.skip+' slag kvar.':'';
+    showEvt('⏸️','Stå över',p.name+' måste stå över detta slag.'+left,'neutral',nextTurn);
+    return;
+  }
+  var roll=d6();G.diceVal=roll;
+  renderSide();
+  var btn=document.getElementById('roll-btn');btn.disabled=true;
+  animateDice(roll,function(){
+    btn.disabled=false;
+    if(G.phase==='politics_roll'){
+      G.phase='rolling';
+      if(roll<=3){
+        var li=lastPlayer(G.cur);
+        if(li>=0){
+          var lp=G.players[li],tmp=p.pos;p.pos=lp.pos;lp.pos=tmp;renderAll();
+          showEvt('🏛️','Politikerna bestämmer sig!','Du slog '+roll+' – byter plats med '+lp.name+'!\n'+p.name+' är nu på ruta '+p.pos+'.','special',nextTurn);
+        } else {
+          showEvt('🏛️','Politikerna','Du slog '+roll+' – ingen att byta med.','special',nextTurn);
+        }
+      } else {
+        var np=Math.min(GOAL,p.pos+roll);
+        showEvt('🏛️','Extra slag!','Du slog '+roll+' – gå fram '+roll+' rutor till ruta '+np+'!','positive',function(){
+          p.pos=np;renderAll();if(p.pos>=GOAL){winGame(G.cur);return;}nextTurn();
+        });
+      }
+      return;
+    }
+    if(p.stuck){
+      if(roll>=4){
+        p.stuck=false;p.pos=Math.min(GOAL,p.pos+roll);renderAll();
+        if(p.pos>=GOAL){winGame(G.cur);return;}processLanding(p.pos);
+      } else {
+        showEvt('❓','Fortfarande fast...','Du slog '+roll+'.\nProjektet saknar fortfarande ägare.\nBehöver 4–6 för att komma loss.','negative',nextTurn);
+      }
+      return;
+    }
+    p.pos=Math.min(GOAL,p.pos+roll);renderAll();
+    if(p.pos>=GOAL){winGame(G.cur);return;}
+    setTimeout(function(){processLanding(p.pos);},300);
+  });
+}
+
+function renderAll(){renderBoard();renderSide();}
+
+function renderBoard(){
+  document.querySelectorAll('.sq-players').forEach(function(e){e.innerHTML='';});
+  G.players.forEach(function(p){
+    var sq=Math.min(p.pos,31);
+    var el=document.getElementById('sp'+sq);
+    if(el){
+      var t=document.createElement('div');
+      t.className='tok';t.style.background=p.color;t.textContent=p.init[0];
+      el.appendChild(t);
+    }
+  });
+}
+
+function renderSide(){
+  var p=G.players[G.cur];
+  var dot=document.getElementById('cp-dot');
+  dot.style.background=p.color;dot.textContent=p.init;
+  document.getElementById('cp-name').textContent=p.name;
+  var sqD=SQ[p.pos];
+  var sqLabel=p.pos===0?'Start':p.pos>=GOAL?'Mål – du vann!':
+    'Ruta '+p.pos+(sqD&&sqD.tp!=='info'&&sqD.tp!=='start'?' · händelse':'');
+  document.getElementById('cp-pos').textContent=sqLabel;
+  var badge=document.getElementById('cp-badge');
+  if(p.stuck) badge.innerHTML='<span class="badge stuck">⚠ Fast – behöver 4–6</span>';
+  else if(p.skip>0) badge.innerHTML='<span class="badge skip">⏸ '+p.skip+' slag kvar</span>';
+  else badge.innerHTML='';
+  document.getElementById('die').textContent=G.diceVal?DICE[G.diceVal]:'–';
+  var btn=document.getElementById('roll-btn');
+  if(G.phase==='event'){btn.disabled=true;btn.textContent='Väntar...';}
+  else if(G.phase==='politics_roll'){btn.disabled=false;btn.textContent='🏛️ Kasta för politiken';}
+  else if(p.stuck){btn.disabled=false;btn.textContent='Kasta för att komma loss';}
+  else{btn.disabled=false;btn.textContent=p.name+'s tur – Kasta 🎲';}
+  var list=document.getElementById('plist-items');list.innerHTML='';
+  var sorted=G.players.map(function(p,i){return Object.assign({},p,{oi:i});}).sort(function(a,b){return b.pos-a.pos;});
+  sorted.forEach(function(pl){
+    var isCur=pl.oi===G.cur;
+    var posStr=pl.pos===0?'Start':pl.pos>=GOAL?'Mål 🏆':'Ruta '+pl.pos;
+    var div=document.createElement('div');div.className='pli';
+    if(isCur) div.style.color=pl.color;
+    div.innerHTML='<div class="pli-dot" style="background:'+pl.color+';'+(isCur?'width:10px;height:10px':'')+'" ></div>'+
+      '<span class="pli-name">'+pl.name+(isCur?'<span class="cur-pill">nu</span>':'')+'</span>'+
+      '<span class="pli-pos">'+posStr+'</span>';
+    list.appendChild(div);
+  });
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');s.style.display='';});
+  var el=document.getElementById(id);if(!el)return;
+  el.classList.add('active');
+  if(id==='game') el.style.display='flex';
+}
+function restartGame(){showScreen('setup');}
+</script>
+</body>
+</html>
